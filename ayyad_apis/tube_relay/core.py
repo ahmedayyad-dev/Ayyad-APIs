@@ -81,6 +81,9 @@ class VideoInfo(BaseResponse):
     published: Optional[str] = None
     _api: Optional["TubeRelayAPI"] = field(default=None, repr=False)
 
+    def __str__(self) -> str:
+        return self.title
+
     def get_stream_url(self, type: str = "audio", quality: str = "best") -> str:
         """Get the stream URL for this video (contains the API key)."""
         if not self._api:

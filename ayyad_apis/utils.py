@@ -925,6 +925,40 @@ class BaseRapidAPI(ABC):
         self._session: Optional[aiohttp.ClientSession] = None
         logger.info(f"{self.__class__.__name__} initialized")
 
+    @classmethod
+    def from_env(
+        cls,
+        env_var: str = "RAPIDAPI_KEY",
+        **kwargs: Any,
+    ) -> "BaseRapidAPI":
+        """
+        Create a client with the RapidAPI key read from an environment variable.
+
+        Keeps keys out of source code: export the key once and every client
+        subclass can be built from it.
+
+        Args:
+            env_var: Name of the environment variable holding the key
+                (default: ``RAPIDAPI_KEY``).
+            **kwargs: Forwarded to the client constructor
+                (``timeout``, ``config``, ``own_session``, ...).
+
+        Raises:
+            InvalidInputError: If the environment variable is unset or empty.
+
+        Example:
+            # export RAPIDAPI_KEY=...
+            api = SpotifyStreamAPI.from_env()
+            api = YouTubeAPI.from_env(env_var="YT_KEY", timeout=60)
+        """
+        api_key: str = os.environ.get(env_var, "").strip()
+        if not api_key:
+            raise InvalidInputError(
+                f"Environment variable {env_var!r} is not set or empty; "
+                f"cannot initialize {cls.__name__}."
+            )
+        return cls(api_key=api_key, **kwargs)
+
     async def __aenter__(self) -> "BaseRapidAPI":
         """Async context manager entry."""
         if self._own_session:

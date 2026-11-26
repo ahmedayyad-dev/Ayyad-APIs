@@ -52,3 +52,18 @@ async def test_predict_video_url(api_key):
             res = await client.predict_video_url("https://example.com/video.mp4")
             assert isinstance(res, VideoDetectionResult)
             assert res.nsfw is False
+
+
+@pytest.mark.asyncio
+async def test_porn_detection_deprecated(api_key):
+    with pytest.warns(DeprecationWarning, match="NSFWModerationAPI"):
+        PornDetectionAPI(api_key=api_key)
+
+
+@pytest.mark.asyncio
+async def test_nsfw_moderation_not_deprecated(api_key):
+    from ayyad_apis import NSFWModerationAPI
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        NSFWModerationAPI(api_key=api_key)

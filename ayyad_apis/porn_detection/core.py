@@ -4,11 +4,17 @@ Porn Detection API wrapper for detecting NSFW content in images and videos.
 This module provides a simple async interface to interact with Porn Detection API
 through RapidAPI, allowing users to detect pornographic content in images and videos.
 
+.. deprecated:: 0.9.0
+    Use :mod:`ayyad_apis.nsfw_moderation` (:class:`ayyad_apis.NSFWModerationAPI`)
+    instead, which covers all of its detection endpoints plus moderation,
+    directory audit and quarantine.
+
 Author: Ahmed Ayyad
 """
 
 import json
 import logging
+import warnings
 from dataclasses import dataclass, asdict, field
 from pathlib import Path
 from typing import Optional, Dict, Any, List, Callable
@@ -371,6 +377,11 @@ class PornDetectionAPI(BaseRapidAPI):
     """
     API wrapper for pornographic content detection.
 
+    .. deprecated:: 0.9.0
+        Use :class:`ayyad_apis.NSFWModerationAPI` instead. It inherits every
+        detection method of this class and adds moderation, directory audit,
+        and quarantine.
+
     Inherits from BaseRapidAPI for common functionality including:
     - Session management
     - Header creation
@@ -385,13 +396,13 @@ class PornDetectionAPI(BaseRapidAPI):
       scores and a bounding box, and never raises 451.
 
     Example:
-        async with PornDetectionAPI(api_key="key") as client:
+        async with NSFWModerationAPI(api_key="key") as client:
             result = await client.predict_image_url("https://example.com/image.jpg")
             print(result.label)
 
             # Use with config
             config = APIConfig(api_key="key", timeout=60, max_retries=5)
-            async with PornDetectionAPI(config=config) as client:
+            async with NSFWModerationAPI(config=config) as client:
                 result = await client.predict_image_url("url")
     """
 
@@ -400,6 +411,14 @@ class PornDetectionAPI(BaseRapidAPI):
 
     def __init__(self, api_key: str, timeout: int = 60, max_retries: int = 3, retry_delay: float = 1.0,
                  config: Optional[APIConfig] = None, own_session: bool = False) -> None:
+        if type(self) is PornDetectionAPI:
+            warnings.warn(
+                "PornDetectionAPI is deprecated and will be removed in a future "
+                "release; use NSFWModerationAPI instead, which extends this class "
+                "with moderation, directory audit, and quarantine.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
         super().__init__(api_key=api_key, timeout=timeout, config=config, own_session=own_session)
         self._max_retries: int = max_retries
         self._retry_delay: float = retry_delay

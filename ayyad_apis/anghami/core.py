@@ -102,6 +102,11 @@ class SongSummary(BaseResponse):
         """Return the artwork URL for this song, or ``None`` when unavailable."""
         return _cover_url(self.cover_art, size)
 
+    def __str__(self) -> str:
+        if self.artist:
+            return f"{self.artist} - {self.title}"
+        return self.title or ""
+
 
 @dataclass
 class SongDetail(SongSummary):

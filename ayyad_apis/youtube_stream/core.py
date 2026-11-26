@@ -66,6 +66,9 @@ class VideoInfo(BaseResponse):
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
     _api: Optional["YouTubeStreamAPI"] = field(default=None, repr=False)
 
+    def __str__(self) -> str:
+        return self.title
+
     async def get_stream_url(
         self,
         type: str = "audio",

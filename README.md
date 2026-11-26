@@ -1,8 +1,8 @@
 # Ayyad APIs
 
 Async Python wrappers for public APIs: YouTube metadata/download, NSFW
-content detection and moderation, YouTube streaming, Anghami catalog search/streaming,
-and TikTok public data extraction.
+content detection and moderation, YouTube streaming, Anghami and Spotify
+catalog search/streaming, and TikTok public data extraction.
 
 ## Installation
 
@@ -16,10 +16,12 @@ pip install -U git+https://github.com/ahmedayyad-dev/Ayyad-APIs.git
 | --- | --- | --- |
 | `YouTubeAPI` | `youtube-to-telegram-uploader-api.p.rapidapi.com` | RapidAPI key header |
 | `YouTubeStreamAPI` | `youtube-stream-mp3-url-api.p.rapidapi.com` | RapidAPI key header |
-| `PornDetectionAPI` | `porn-detection-api.p.rapidapi.com` | RapidAPI key header |
+| `YTDSAPI` | `youtube-video-downloader-and-stream-api.p.rapidapi.com` | RapidAPI key header |
+| `PornDetectionAPI` *(deprecated)* | `porn-detection-api.p.rapidapi.com` | RapidAPI key header |
 | `NSFWModerationAPI` | `nsfw-image-video-moderation-api.p.rapidapi.com` | RapidAPI key header |
 | `TubeRelayAPI` | `tuberelay.api.ahmedayyad.dev` | API key **in the URL path** |
 | `AnghamiAPI` | `anghami-music-data-and-stream.p.rapidapi.com` | RapidAPI key header |
+| `SpotifyStreamAPI` | `spotify-stream-api.p.rapidapi.com` | RapidAPI key header |
 | `TikTokAPI` | `tiktok-data-api20.p.rapidapi.com` | RapidAPI key header |
 
 All clients are asynchronous and support `async with`:
@@ -28,10 +30,12 @@ All clients are asynchronous and support `async with`:
 from ayyad_apis import (
     YouTubeAPI,
     YouTubeStreamAPI,
-    PornDetectionAPI,
+    YTDSAPI,
+    PornDetectionAPI,      # deprecated — use NSFWModerationAPI
     NSFWModerationAPI,
     TubeRelayAPI,
     AnghamiAPI,
+    SpotifyStreamAPI,
     TikTokAPI,
 )
 ```
@@ -76,6 +80,11 @@ except DownloadInProgressError as e:
 ```
 
 ### PornDetectionAPI
+
+> **Deprecated since 0.9.0** — instantiate it and you get a `DeprecationWarning`.
+> Use `NSFWModerationAPI` instead: it subclasses `PornDetectionAPI`, keeps every
+> `predict_*`/`analyze_*` method, and adds moderation, directory audit, and
+> quarantine. The examples below work unchanged with it.
 
 `predict_*` endpoints answer HTTP 451 when content is flagged; that is treated as
 a result, so you always get a populated object back.
@@ -202,6 +211,43 @@ async with YouTubeStreamAPI(api_key="...") as api:
     await api.quick_download("rick astley never gonna give you up", "song.mp3")
 ```
 
+### YTDSAPI
+
+Async client for the YouTube Video Downloader and Stream API
+(`youtube-video-downloader-and-stream-api.p.rapidapi.com`). Unlike
+`YouTubeStreamAPI`, `/info` returns the **raw, unmodified InnerTube player
+response** (all formats, streaming data, captions), and `/stream` supports
+quality merge/expression syntax and clipping.
+
+```python
+async with YTDSAPI(api_key="...") as api:
+    # Accepts URL or 11-char ID; raw InnerTube fields plus parsed summary
+    info = await api.get_info("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    print(info.title, info.duration_string, len(info.adaptive_formats))
+
+    # Search with rich channel metadata
+    results = await api.search("never gonna give you up")
+    for r in results:
+        print(r.video_id, r.title, r.channel, r.short_views)
+
+    # Temporary signed stream URL — no RapidAPI headers needed by the player
+    stream = await api.stream_url(info.id, quality="720p+256k")  # merge video+audio
+    print(stream.url, stream.expires_in_seconds)
+
+    # Exclude audio, clip a range, or request a specific container
+    clip = await api.stream_url(info.id, quality="1080p-audio", start_time=30, duration=20)
+
+    # Direct download (mp4, webm, mp3, m4a)
+    await api.download(info.id, "video.mp4", quality="720p+256k", file_format="mp4")
+
+    # One-liner search & download:
+    await api.quick_download("rick astley never gonna give you up", "song.mp4")
+```
+
+`quality` expressions: `360p`, `720p+256k` (merge), `1080p-audio` (exclude),
+`audio`, `256k`. The returned `stream_url` is signed, key-free, and valid for
+hours (`expires_at` / `expires_in_seconds`).
+
 ### AnghamiAPI
 
 ```python
@@ -240,6 +286,50 @@ before playing or downloading; it expires. `download()` does that for you.
 
 `quality` accepts `"24"`, `"64"`, `"128"`, or `"196"` (default `"64"`). Note it
 is **196**, not 192.
+
+### SpotifyStreamAPI
+
+Async client for the Spotify Stream API (`spotify-stream-api.p.rapidapi.com`).
+Full catalog coverage without login: search, tracks, albums, artists, playlists,
+podcasts, recommendations, and decrypted direct audio streams. IDs can be raw
+Spotify IDs, `spotify:track:...` URIs, or `open.spotify.com` URLs.
+
+```python
+async with SpotifyStreamAPI(api_key="...") as api:
+    # Search by type (track, album, artist, playlist, show, audio_episode, ...)
+    found = await api.search("never gonna give you up", type="track", limit=5)
+    hit = found.data.tracks[0]
+
+    # Track details include per-format stream URLs
+    track = await api.get_track(hit.id)
+    print(track.name, track.artist_names, track.duration_string)
+    for s in track.streams:
+        print(s.format, s.url)  # OGG_VORBIS_320/160/96, AAC_24
+
+    album = await api.get_album(track.album.id)
+    page = await api.get_album_tracks(album.id, limit=20)   # paginated
+    artist = await api.get_artist(track.artists[0].id)
+    top = await api.get_artist_top_tracks(artist.id)
+    releases = await api.get_artist_albums(artist.id, include_groups="album,single")
+
+    playlist = await api.get_playlist("19RcUUR4b9oxhcREqD8Xoq")
+    songs = await api.get_playlist_tracks(playlist.id, limit=20, offset=0)
+
+    show = await api.get_show("4ln6H9peIXhq19yv3CdOvE")
+    episodes = await api.get_show_episodes(show.id, limit=20)
+    episode = await api.get_episode(episodes[0].id)         # has stream_url
+
+    recs = await api.get_recommendations(track.id)
+
+    # Downloads use key-free stream URLs (expire ~1h)
+    await track.download("song.ogg", format="OGG_VORBIS_320")
+    await episode.download("episode.mp3")
+    await api.download_track(hit.id, "one-shot.ogg")
+```
+
+Pages (`get_album_tracks`, `get_playlist_tracks`, `get_show_episodes`,
+`get_artist_albums`) are iterable and indexable, with `total`, `offset`,
+`next_offset`, and `has_more` for manual pagination.
 
 ### TikTokAPI
 
@@ -314,6 +404,42 @@ async with TikTokAPI(api_key="...") as api:
 
 ## Shared behaviour
 
+### Quality-of-life helpers
+
+Every client builds itself from an environment variable, so keys never have to
+appear in source:
+
+```python
+# export RAPIDAPI_KEY=...
+api = SpotifyStreamAPI.from_env()
+api = YouTubeAPI.from_env(env_var="YT_KEY", timeout=60)   # any BaseRapidAPI subclass
+```
+
+Key result objects print human-friendly via `str()`:
+
+```python
+print(track)    # Rick Astley - Never Gonna Give You Up
+print(episode)  # Big Technology Podcast: Episode title
+print(info)     # Video title
+```
+
+`SpotifyStreamAPI` adds search shortcuts and batch tooling:
+
+```python
+tracks = await api.search_tracks("rick astley", limit=5)   # + search_albums/artists/playlists/shows/episodes
+await api.quick_download("never gonna give you up", "song.ogg")   # search-or-ID → download
+
+result = await api.download_playlist(
+    "19RcUUR4b9oxhcREqD8Xoq",
+    output_dir="playlist_audio/",
+    format="OGG_VORBIS_160",     # optional
+    max_tracks=20,                # optional
+    concurrency=3,
+    progress_callback=lambda name, i, total: print(f"[{i}/{total}] {name}"),
+)
+print(result.success_count, result.skipped, result.failed)
+```
+
 ### Sessions
 
 Clients share one global `aiohttp` session, which is bound to the event loop that
@@ -368,3 +494,16 @@ when every upstream path fails.
 - **`ServerResponse.key`** is derived from `download_url`; the API does not send
   it as a top-level field.
 - **`youtube_to_server` URLs expire after 10 minutes.**
+- **`YTDS` `file_format=mp3` currently serves an MP4 container** (Content-Type
+  says `audio/mpeg`, but the bytes start with `ftypmp42`). Prefer `m4a` for
+  audio until the upstream conversion is fixed.
+- **`SpotifyStreamAPI`: only `OGG_VORBIS_160/96` streams are verified working.**
+  `OGG_VORBIS_320` returns an empty body and `AAC_24` returns undecoded bytes
+  at delivery time; `download_track(..., format=...)` fails or saves garbage
+  for those until the backend decryption covers every format.
+- **`SpotifyStreamAPI` multi-type search fills only the first requested type**
+  (`type="track,album"` returns tracks and empty albums). Query one type per
+  call until the backend fans the types out.
+- **`SpotifyStreamAPI` old podcast episodes can 404 on their stream URL** even
+  though `/episode/{id}` returns one — the publisher source file is gone.
+  Recent episodes stream fine.

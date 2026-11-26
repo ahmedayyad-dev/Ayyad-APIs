@@ -1,14 +1,16 @@
 """
 Ayyad APIs - Collection of async Python wrappers for Ahmed Ayyad's public APIs.
 
-Seven clients are exposed:
+Nine clients are exposed:
 
 - :class:`YouTubeAPI` — YouTube metadata, Telegram upload, Google Photos upload, server download, live HLS
 - :class:`YouTubeStreamAPI` — RapidAPI YouTube streaming, info, search, and MP3/video download
-- :class:`PornDetectionAPI` — NSFW detection for images and videos (porn-detection-api)
+- :class:`YTDSAPI` — YouTube Video Downloader and Stream API: raw InnerTube info, search, signed stream URLs
+- :class:`PornDetectionAPI` — NSFW detection for images and videos (deprecated, use :class:`NSFWModerationAPI`)
 - :class:`NSFWModerationAPI` — NSFW detection, moderation, directory audit & quarantine (nsfw-image-video-moderation-api)
 - :class:`TubeRelayAPI` — Direct key-in-path YouTube info, search and streaming
 - :class:`AnghamiAPI` — Anghami catalog search, song metadata, 1-line downloads, and CDN streams
+- :class:`SpotifyStreamAPI` — Spotify catalog search, metadata, recommendations, and direct audio streams
 - :class:`TikTokAPI` — TikTok link resolution, bulk downloads, video details, stream extraction, profiles, and analytics
 
 All clients are asynchronous and support ``async with``::
@@ -18,7 +20,7 @@ All clients are asynchronous and support ``async with``::
         print(info.title, info.duration_string)
 """
 
-__version__ = "0.8.0"
+__version__ = "0.10.0"
 
 # Import shared utilities
 from .utils import (
@@ -101,6 +103,47 @@ from .youtube_stream import (
     YouTubeStreamError,
 )
 
+from .ytds import (
+    YTDSAPI,
+    YTDSError,
+    YTDSThumbnail,
+    YTDSStreamUrl,
+    YTDSSearchResult,
+    YTDSSearchResponse,
+    YTDSVideoInfo,
+)
+
+from .spotify import (
+    SpotifyStreamAPI,
+    SpotifyAPI,
+    SpotifyError,
+    SpotifyImage,
+    SpotifyEntityRef,
+    SpotifyArtist,
+    SpotifyArtistDetail,
+    SpotifyCopyright,
+    SpotifyAlbum,
+    SpotifyTrackStream,
+    SpotifyTrack,
+    SpotifyPlaylist,
+    SpotifyShow,
+    SpotifyEpisode,
+    SpotifyAlbumPage,
+    SpotifyTrackPage,
+    SpotifyEpisodePage,
+    SpotifyTopTracks,
+    SpotifyRecommendations,
+    SpotifySearchTrack,
+    SpotifySearchAlbum,
+    SpotifySearchArtist,
+    SpotifySearchPlaylist,
+    SpotifySearchShow,
+    SpotifySearchEpisode,
+    SpotifySearchResults,
+    SpotifySearchResponse,
+    SpotifyBatchDownloadResult,
+)
+
 from .anghami import (
     AnghamiAPI,
     SongSummary,
@@ -162,7 +205,7 @@ __all__ = [
     # Decorators
     "with_retry",
 
-    # Porn Detection
+    # Porn Detection (deprecated — use NSFWModerationAPI)
     "PornDetectionAPI",
     "PornDetectionError",
     "PornAPIResponseError",
@@ -210,6 +253,45 @@ __all__ = [
     "YouTubeStreamAPI",
     "YouTubeStreamMP3API",
     "YouTubeStreamError",
+
+    # YTDS (YouTube Video Downloader and Stream)
+    "YTDSAPI",
+    "YTDSError",
+    "YTDSThumbnail",
+    "YTDSStreamUrl",
+    "YTDSSearchResult",
+    "YTDSSearchResponse",
+    "YTDSVideoInfo",
+
+    # Spotify Stream
+    "SpotifyStreamAPI",
+    "SpotifyAPI",
+    "SpotifyError",
+    "SpotifyImage",
+    "SpotifyEntityRef",
+    "SpotifyArtist",
+    "SpotifyArtistDetail",
+    "SpotifyCopyright",
+    "SpotifyAlbum",
+    "SpotifyTrackStream",
+    "SpotifyTrack",
+    "SpotifyPlaylist",
+    "SpotifyShow",
+    "SpotifyEpisode",
+    "SpotifyAlbumPage",
+    "SpotifyTrackPage",
+    "SpotifyEpisodePage",
+    "SpotifyTopTracks",
+    "SpotifyRecommendations",
+    "SpotifySearchTrack",
+    "SpotifySearchAlbum",
+    "SpotifySearchArtist",
+    "SpotifySearchPlaylist",
+    "SpotifySearchShow",
+    "SpotifySearchEpisode",
+    "SpotifySearchResults",
+    "SpotifySearchResponse",
+    "SpotifyBatchDownloadResult",
 
     # Anghami
     "AnghamiAPI",
